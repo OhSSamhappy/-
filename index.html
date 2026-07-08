@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>광합성 마스터: 최적의 환경을 찾아라!</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&display=swap');
+
+        :root {
+            --bg-color: #f0fdf4;
+            --primary: #10b981;
+            --primary-dark: #059669;
+            --text-dark: #1e293b;
+            --text-light: #64748b;
+            --locked-bg: #e2e8f0;
+            --glass-bg: rgba(255, 255, 255, 0.85);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Noto Sans KR', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-dark);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+            background-image: radial-gradient(#dcfce7 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+
+        #app {
+            width: 100%;
+            max-width: 1000px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            border-radius: 24px;
+            box-shadow: 0 20px 40px rgba(16, 185, 129, 0.1);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            background: var(--primary);
+            color: white;
+            padding: 20px 30px;
+            text-align: center;
+        }
+
+        header h1 {
+            font-size: 1.8rem;
+            margin-bottom: 5px;
+            font-weight: 900;
+        }
+
+        header p {
+            font-size: 1rem;
+            opacity: 0.9;
+        }
+
+        .main-container {
+            display: flex;
+            flex-wrap: wrap;
+            padding: 30px;
+            gap: 30px;
+        }
+
+        /* 왼쪽 패널: 식물과 포도당 게이지 */
+        .visual-panel {
+            flex: 1;
+            min-width: 300px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            position: relative;
+        }
+
+        .message-box {
+            background: #fef3c7;
+            border: 2px solid #f59e0b;
+            color: #b45309;
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            font-weight: 700;
+            text-align: center;
+            width: 100%;
+            transition: all 0.3s ease;
+        }
+
+        .plant-container {
+            position: relative;
+            width: 150px;
+            height: 200px;
+            margin: 20px 0;
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            overflow: visible;
+        }
+
+        .plant {
+            width: 100%;
+            height: 100%;
+            filter: drop-shadow(0 4px 6px rgba(0,0,0,0.1)); /* 그림자 추가로 입체감 부여 */
+        }
+
+        .pot {
+            width: 120px;
+            height: 70px;
+            background: #d97706;
+            border-radius: 10px 10px 40px 40px;
+            position: absolute;
+            bottom: 0;
+            border: 4px solid #b45309;
+            z-index: 2;
+        }
+
+        .glucose-gauge-container {
+            width: 100%;
+            margin-top: 20px;
+        }
+
+        .gauge-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-weight: bold;
+        }
+
+        .gauge-bar-bg {
+            width: 100%;
+            height: 30px;
+            background: #e2e8f0;
+            border-radius: 15px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .gauge-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #34d399, #059669);
+            width: 0%;
+            transition: width 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding-right: 10px;
+            color: white;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+
+        /* 오른쪽 패널: 컨트롤 패널 */
+        .control-panel {
+            flex: 1.5;
+            min-width: 350px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .control-card {
+            background: white;
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            position: relative;
+            transition: all 0.3s;
+            border: 2px solid transparent;
+        }
+
+        .control-card.active {
+            border-color: var(--primary);
+            box-shadow: 0 8px 15px rgba(16, 185, 129, 0.2);
+        }
+
+        .control-card.locked {
+            opacity: 0.6;
+            pointer-events: none;
+            background: var(--locked-bg);
+        }
+
+        .control-card.locked::after {
+            content: "🔒 다음 단계에서 해제됩니다";
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.7);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.9rem;
+            z-index: 10;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .card-header h3 {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-dark);
+        }
+
+        .stage-badge {
+            background: var(--text-dark);
+            color: white;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 0.8rem;
+            font-weight: bold;
+        }
+
+        .value-display {
+            font-size: 1.2rem;
+            font-weight: 900;
+            color: var(--primary-dark);
+        }
+
+        input[type=range] {
+            width: 100%;
+            -webkit-appearance: none;
+            background: transparent;
+            margin: 10px 0 20px 0;
+        }
+
+        input[type=range]:focus {
+            outline: none;
+        }
+
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 10px;
+            cursor: pointer;
+            background: #cbd5e1;
+            border-radius: 5px;
+        }
+
+        input[type=range]::-webkit-slider-thumb {
+            height: 24px;
+            width: 24px;
+            border-radius: 50%;
+            background: var(--primary);
+            cursor: pointer;
+            -webkit-appearance: none;
+            margin-top: -7px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            border: 3px solid white;
+        }
+
+        .graph-container {
+            width: 100%;
+            height: 100px;
+            background: #f8fafc;
+            border-radius: 8px;
+            position: relative;
+            border: 1px solid #e2e8f0;
+            margin-top: 10px;
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+        }
+
+        /* 팡파레 효과 (클리어 시) */
+        .overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s;
+        }
+        
+        .overlay.show {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .clear-box {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            transform: translateY(50px);
+            transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .overlay.show .clear-box {
+            transform: translateY(0);
+        }
+
+        .clear-box h2 {
+            font-size: 2rem;
+            color: var(--primary-dark);
+            margin-bottom: 10px;
+        }
+
+        .clear-box p {
+            font-size: 1.1rem;
+            color: var(--text-light);
+            margin-bottom: 20px;
+            line-height: 1.5;
+        }
+
+        .btn-restart {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .btn-restart:hover {
+            background: var(--primary-dark);
+        }
+
+    </style>
+</head>
+<body>
+
+    <div id="app">
+        <header>
+            <h1>🔬 광합성 환경 마스터</h1>
+            <p>중학교 2학년 과학: 식물과 에너지 - 포도당 생산량을 최대로 높여 식물을 키워보세요!</p>
+        </header>
+
+        <div class="main-container">
+            <!-- 왼쪽 시각화 패널 -->
+            <section class="visual-panel">
+                <div id="mission-text" class="message-box">
+                    [1단계] 빛의 세기를 조절하여 포도당 생산량을 최대로 높이세요! (광포화점 찾기)
+                </div>
+
+                <div class="plant-container">
+                    <!-- SVG 식물 디자인 (단계별로 잎이 무성해지도록 그룹 세분화) -->
+                    <svg class="plant" id="plant-svg" viewBox="0 0 150 200" xmlns="http://www.w3.org/2000/svg">
+                        <!-- 줄기 -->
+                        <path d="M75,200 Q70,150 75,100 Q80,50 75,20" fill="none" stroke="#15803d" stroke-width="8" stroke-linecap="round"/>
+                        
+                        <!-- 그룹 1: 기본 잎 (항상 보임, 0%부터 성장) -->
+                        <g id="leaves-base">
+                            <path d="M75,100 Q50,120 30,100 Q50,80 75,100" fill="#22c55e" transform="translate(-20, 10) scale(0.8)"/>
+                            <path d="M75,80 Q100,100 120,80 Q100,60 75,80" fill="#22c55e" transform="translate(20, 0) scale(0.8)"/>
+                            <path d="M75,50 Q55,30 75,10 Q95,30 75,50" fill="#4ade80" transform="translate(0, -20) scale(0.6)"/>
+                        </g>
+
+                        <!-- 그룹 2: 중간 잎들 (30% 이상에서 나타남) -->
+                        <g id="leaves-mid" style="opacity: 0;">
+                            <path d="M75,130 Q40,150 20,130 Q40,110 75,130" fill="#16a34a" transform="translate(-30, 30) scale(0.9) rotate(-10 75 130)"/>
+                            <path d="M75,110 Q110,130 130,110 Q110,90 75,110" fill="#16a34a" transform="translate(30, 20) scale(0.9) rotate(10 75 110)"/>
+                        </g>
+
+                        <!-- 그룹 3: 무성한 잎들 (70% 이상에서 나타나며 꽉 참) -->
+                        <g id="leaves-high" style="opacity: 0;">
+                            <path d="M75,60 Q45,40 25,60 Q45,80 75,60" fill="#22c55e" transform="translate(-25, -10) scale(0.7) rotate(-20 75 60)"/>
+                            <path d="M75,40 Q105,20 125,40 Q105,60 75,40" fill="#22c55e" transform="translate(25, -20) scale(0.7) rotate(20 75 40)"/>
+                            <!-- 더 작은 새순 추가 -->
+                            <path d="M75,20 Q65,10 75,0 Q85,10 75,20" fill="#86efac" transform="translate(0, -5) scale(0.5)"/>
+                            <path d="M75,30 Q60,20 50,30 Q60,40 75,30" fill="#4ade80" transform="translate(-15, -15) scale(0.5) rotate(-30 75 30)"/>
+                            <path d="M75,30 Q90,20 100,30 Q90,40 75,30" fill="#4ade80" transform="translate(15, -15) scale(0.5) rotate(30 75 30)"/>
+                        </g>
+                    </svg>
+                    <div class="pot"></div>
+                </div>
+
+                <div class="glucose-gauge-container">
+                    <div class="gauge-label">
+                        <span>현재 포도당 생산량</span>
+                        <span id="rate-text">0%</span>
+                    </div>
+                    <div class="gauge-bar-bg">
+                        <div class="gauge-bar-fill" id="rate-bar"></div>
+                    </div>
+                    <p style="font-size:0.8rem; color:var(--text-light); text-align:center; margin-top:8px;">
+                        * 포도당은 광합성의 결과물로, 식물 생장의 필수 에너지원입니다.
+                    </p>
+                </div>
+            </section>
+
+            <!-- 오른쪽 조작 패널 -->
+            <section class="control-panel">
+                
+                <!-- 1. 빛의 세기 -->
+                <div class="control-card active" id="card-light">
+                    <div class="card-header">
+                        <h3><span class="stage-badge">1</span> ☀️ 빛의 세기</h3>
+                        <div class="value-display" id="val-light">0 (상대값)</div>
+                    </div>
+                    <input type="range" id="slider-light" min="0" max="100" value="0">
+                    <div class="graph-container">
+                        <canvas id="canvas-light"></canvas>
+                    </div>
+                </div>
+
+                <!-- 2. 이산화탄소 농도 -->
+                <div class="control-card locked" id="card-co2">
+                    <div class="card-header">
+                        <h3><span class="stage-badge">2</span> ☁️ 이산화탄소 농도</h3>
+                        <div class="value-display" id="val-co2">0.00 %</div>
+                    </div>
+                    <input type="range" id="slider-co2" min="0" max="100" value="0">
+                    <div class="graph-container">
+                        <canvas id="canvas-co2"></canvas>
+                    </div>
+                </div>
+
+                <!-- 3. 온도 -->
+                <div class="control-card locked" id="card-temp">
+                    <div class="card-header">
+                        <h3><span class="stage-badge">3</span> 🌡️ 온도</h3>
+                        <div class="value-display" id="val-temp">20 °C</div>
+                    </div>
+                    <input type="range" id="slider-temp" min="0" max="50" value="20">
+                    <div class="graph-container">
+                        <canvas id="canvas-temp"></canvas>
+                    </div>
+                </div>
+
+            </section>
+        </div>
+    </div>
+
+    <!-- 클리어 화면 -->
+    <div class="overlay" id="clear-overlay">
+        <div class="clear-box">
+            <h2>🎉 광합성 마스터! 🎉</h2>
+            <p>
+                빛의 세기, 이산화탄소 농도, 온도를 완벽하게 조절하여<br>
+                포도당 생산량을 최대로 끌어올렸습니다!<br>
+                <strong>식물이 폭발적으로 성장합니다!</strong>
+            </p>
+            <button class="btn-restart" onclick="location.reload()">다시 실험하기</button>
+        </div>
+    </div>
+
+    <script>
+        // 현재 게임 단계 (1: 빛, 2: CO2, 3: 온도)
+        let currentStage = 1;
+
+        // DOM 요소
+        const sliderLight = document.getElementById('slider-light');
+        const sliderCO2 = document.getElementById('slider-co2');
+        const sliderTemp = document.getElementById('slider-temp');
+
+        const valLight = document.getElementById('val-light');
+        const valCO2 = document.getElementById('val-co2');
+        const valTemp = document.getElementById('val-temp');
+
+        const cardLight = document.getElementById('card-light');
+        const cardCO2 = document.getElementById('card-co2');
+        const cardTemp = document.getElementById('card-temp');
+
+        const rateBar = document.getElementById('rate-bar');
+        const rateText = document.getElementById('rate-text');
+        const missionText = document.getElementById('mission-text');
+        
+        // 식물 잎 그룹 요소 가져오기
+        const leavesBase = document.getElementById('leaves-base');
+        const leavesMid = document.getElementById('leaves-mid');
+        const leavesHigh = document.getElementById('leaves-high');
+
+        // 캔버스 컨텍스트
+        const ctxLight = document.getElementById('canvas-light').getContext('2d');
+        const ctxCO2 = document.getElementById('canvas-co2').getContext('2d');
+        const ctxTemp = document.getElementById('canvas-temp').getContext('2d');
+
+        // 반응형 캔버스 크기 조정
+        function resizeCanvas() {
+            const canvases = ['canvas-light', 'canvas-co2', 'canvas-temp'];
+            canvases.forEach(id => {
+                const canvas = document.getElementById(id);
+                canvas.width = canvas.parentElement.clientWidth;
+                canvas.height = canvas.parentElement.clientHeight;
+            });
+            drawAllGraphs();
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        // 수학 모델 (중학교 2학년 과정에 맞춘 간략화 모델)
+        // 1. 빛: 특정 지점(70)까지 증가하다가 일정해짐 (광포화점)
+        function calcLightRate(x) {
+            return Math.min(x, 70) / 70 * 100;
+        }
+
+        // 2. CO2: 특정 지점(70)까지 증가하다가 일정해짐
+        function calcCO2Rate(x) {
+            return Math.min(x, 70) / 70 * 100;
+        }
+
+        // 3. 온도: 35도 부근에서 최고점, 그 이상에선 급격히 감소
+        function calcTempRate(x) {
+            if (x < 35) return (x / 35) * 100;
+            if (x <= 45) return Math.max(0, (1 - (x - 35) / 10)) * 100;
+            return 0;
+        }
+
+        // 메인 로직 업데이트
+        function update() {
+            const lightVal = parseFloat(sliderLight.value);
+            const co2Val = parseFloat(sliderCO2.value);
+            const tempVal = parseFloat(sliderTemp.value);
+
+            // 텍스트 표시 업데이트
+            valLight.textContent = `${lightVal.toFixed(0)} (상대값)`;
+            valCO2.textContent = `${(co2Val * 0.0015).toFixed(3)} %`; // 100을 0.15%로 매핑
+            valTemp.textContent = `${tempVal.toFixed(0)} °C`;
+
+            // 생산량 계산 (최소율의 법칙 적용 - 현재 활성화된 단계까지만)
+            let currentRate = 0;
+            const rLight = calcLightRate(lightVal);
+            const rCO2 = calcCO2Rate(co2Val);
+            const rTemp = calcTempRate(tempVal);
+
+            if (currentStage === 1) {
+                // 1단계: 빛의 세기만 포도당에 영향 (나머지는 충분하다고 가정)
+                currentRate = rLight;
+            } else if (currentStage === 2) {
+                // 2단계: 빛과 CO2가 영향을 미침
+                currentRate = Math.min(rLight, rCO2);
+            } else if (currentStage === 3) {
+                // 3단계: 빛, CO2, 온도가 모두 영향을 미침
+                currentRate = Math.min(rLight, rCO2, rTemp);
+            }
+
+            // 게이지 바 업데이트
+            rateBar.style.width = `${currentRate}%`;
+            rateText.textContent = `${currentRate.toFixed(0)}%`;
+            
+            // 색상 변화
+            if(currentRate > 80) rateBar.style.background = 'linear-gradient(90deg, #10b981, #047857)';
+            else if(currentRate > 40) rateBar.style.background = 'linear-gradient(90deg, #fbbf24, #d97706)';
+            else rateBar.style.background = 'linear-gradient(90deg, #f87171, #dc2626)';
+
+            // --- 식물 성장 애니메이션 로직 개선 ---
+            
+            // 1. 기본 잎 (0% ~ 100% 전 구간에서 지속적으로 성장)
+            // 크기: 0.8배 -> 1.3배까지 커짐
+            const baseScale = 0.8 + (currentRate / 100) * 0.5;
+            leavesBase.style.transform = `scale(${baseScale})`;
+            leavesBase.style.transformOrigin = '75px 100px'; // 중심점
+            leavesBase.style.transition = 'transform 0.5s ease-out';
+
+            // 2. 중간 잎 (30% ~ 80% 구간에서 서서히 나타나고 성장)
+            let midOpacity = 0;
+            let midScale = 0.8;
+            if (currentRate > 30) {
+                 // 30%일 때 투명도 0, 80%일 때 투명도 1이 되도록 매핑
+                midOpacity = Math.min(1, (currentRate - 30) / 50);
+                midScale = 0.8 + midOpacity * 0.3; // 크기 0.8 -> 1.1
+            }
+            leavesMid.style.opacity = midOpacity;
+            leavesMid.style.transform = `scale(${midScale})`;
+            leavesMid.style.transformOrigin = '75px 120px';
+            leavesMid.style.transition = 'all 0.5s ease-out';
+
+
+            // 3. 무성한 상단 잎 (70% ~ 100% 구간에서 나타나며 아주 풍성해짐)
+            let highOpacity = 0;
+            let highScale = 0.7;
+            if (currentRate > 70) {
+                // 70%일 때 투명도 0, 100%일 때 투명도 1
+                highOpacity = (currentRate - 70) / 30;
+                highScale = 0.7 + highOpacity * 0.4; // 크기 0.7 -> 1.1
+            }
+            leavesHigh.style.opacity = highOpacity;
+            leavesHigh.style.transform = `scale(${highScale})`;
+            leavesHigh.style.transformOrigin = '75px 50px';
+            leavesHigh.style.transition = 'all 0.5s ease-out';
+
+            // --- 애니메이션 로직 끝 ---
+
+            drawAllGraphs();
+            checkStageProgression(rLight, rCO2, rTemp);
+        }
+
+        // 단계 진행 체크
+        function checkStageProgression(rLight, rCO2, rTemp) {
+            // 1단계 클리어 (광포화점 도달)
+            if (currentStage === 1 && rLight >= 100) {
+                currentStage = 2;
+                cardCO2.classList.remove('locked');
+                cardLight.classList.remove('active');
+                cardCO2.classList.add('active');
+                
+                // CO2가 0으로 시작하므로 광합성량이 확 떨어지는 것을 설명
+                missionText.innerHTML = "🎉 <b>빛 최적화 성공! (광포화점)</b><br>하지만 이산화탄소가 부족하여 광합성이 멈췄습니다! 이산화탄소 농도를 높이세요.";
+                missionText.style.borderColor = "#10b981";
+                missionText.style.color = "#047857";
+                missionText.style.background = "#d1fae5";
+            }
+            // 2단계 클리어 (이산화탄소 포화점 도달)
+            else if (currentStage === 2 && rCO2 >= 100 && rLight >= 100) {
+                currentStage = 3;
+                cardTemp.classList.remove('locked');
+                cardCO2.classList.remove('active');
+                cardTemp.classList.add('active');
+                
+                missionText.innerHTML = "🎉 <b>이산화탄소 최적화 성공!</b><br>마지막입니다! 현재 온도(20°C)에선 광합성 효소가 활발하지 못합니다. 최적 온도를 찾으세요!";
+                sliderTemp.value = 20; // 20도에서 시작하도록 명시
+            }
+            // 3단계 클리어 (최적 온도 도달 및 게임 클리어)
+            else if (currentStage === 3 && rTemp >= 95 && rCO2 >= 100 && rLight >= 100) {
+                // 게임 클리어
+                setTimeout(() => {
+                    document.getElementById('clear-overlay').classList.add('show');
+                }, 500);
+            }
+        }
+
+        // 그래프 그리기 통합 함수
+        function drawAllGraphs() {
+            const w = ctxLight.canvas.width;
+            const h = ctxLight.canvas.height;
+            const pad = 15;
+            const graphW = w - pad*2;
+            const graphH = h - pad*2;
+
+            drawSingleGraph(ctxLight, w, h, pad, graphW, graphH, 'light', sliderLight.value, currentStage >= 1);
+            drawSingleGraph(ctxCO2, w, h, pad, graphW, graphH, 'co2', sliderCO2.value, currentStage >= 2);
+            drawSingleGraph(ctxTemp, w, h, pad, graphW, graphH, 'temp', sliderTemp.value, currentStage >= 3);
+        }
+
+        function drawSingleGraph(ctx, w, h, pad, graphW, graphH, type, currentVal, isActive) {
+            ctx.clearRect(0, 0, w, h);
+
+            // 축 그리기
+            ctx.beginPath();
+            ctx.moveTo(pad, pad);
+            ctx.lineTo(pad, h - pad);
+            ctx.lineTo(w - pad, h - pad);
+            ctx.strokeStyle = "#94a3b8";
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // 축 라벨
+            ctx.fillStyle = "#64748b";
+            ctx.font = "10px sans-serif";
+            ctx.fillText("포도당", 0, pad - 5);
+            
+            // 데이터 선 그리기
+            ctx.beginPath();
+            ctx.moveTo(pad, h - pad); // 원점
+            
+            let maxSteps = 100;
+            for(let i=0; i<=maxSteps; i++) {
+                let xRatio = i / maxSteps;
+                let actualX = 0;
+                let rate = 0;
+
+                if (type === 'light' || type === 'co2') {
+                    actualX = xRatio * 100;
+                    rate = type === 'light' ? calcLightRate(actualX) : calcCO2Rate(actualX);
+                } else if (type === 'temp') {
+                    actualX = xRatio * 50;
+                    rate = calcTempRate(actualX);
+                }
+
+                let plotX = pad + (xRatio * graphW);
+                let plotY = (h - pad) - ((rate / 100) * graphH);
+                ctx.lineTo(plotX, plotY);
+            }
+
+            ctx.strokeStyle = isActive ? "#10b981" : "#cbd5e1";
+            ctx.lineWidth = 3;
+            ctx.stroke();
+
+            // 현재 위치 점 찍기
+            if (isActive) {
+                let currentRatio = 0;
+                let currentRate = 0;
+                if (type === 'light') { currentRatio = currentVal / 100; currentRate = calcLightRate(currentVal); }
+                if (type === 'co2') { currentRatio = currentVal / 100; currentRate = calcCO2Rate(currentVal); }
+                if (type === 'temp') { currentRatio = currentVal / 50; currentRate = calcTempRate(currentVal); }
+
+                let dotX = pad + (currentRatio * graphW);
+                let dotY = (h - pad) - ((currentRate / 100) * graphH);
+
+                ctx.beginPath();
+                ctx.arc(dotX, dotY, 6, 0, Math.PI*2);
+                ctx.fillStyle = "#ef4444"; // 빨간점
+                ctx.fill();
+                ctx.strokeStyle = "#fff";
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            }
+        }
+
+        // 이벤트 리스너 등록
+        sliderLight.addEventListener('input', update);
+        sliderCO2.addEventListener('input', update);
+        sliderTemp.addEventListener('input', update);
+
+        // 초기화
+        setTimeout(() => {
+            resizeCanvas();
+            update();
+        }, 100); // 렌더링 후 사이즈 측정을 위해 약간 지연
+        
+    </script>
+</body>
+</html>
